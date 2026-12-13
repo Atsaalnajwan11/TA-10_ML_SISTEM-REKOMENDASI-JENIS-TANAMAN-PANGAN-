@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.git/
+TA10_Sistem_Rekomendasi_Tanaman_Pangan.ipynb
+model/knn_crop_pipeline.joblib

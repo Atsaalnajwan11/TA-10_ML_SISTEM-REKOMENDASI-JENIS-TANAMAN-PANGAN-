@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroKNN | TA-10 Sistem Rekomendasi Jenis Tanaman Pangan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v) }}" />
+</head>
+<body>
+  <div class="sage-layout" id="sage-layout">
+    <!-- =========================================================
+         LEFT STICKY SIDEBAR: SCROLL PROGRESS + 4 TOMBOL UTAMA
+         ========================================================= -->
+    <aside class="left-rail" id="left-rail" aria-label="Navigasi Cepat dan Progres Scroll" aria-hidden="true">
+      <!-- Vertical Scroll Progress Bar -->
+      <div class="scroll-progress-wrap" title="Progres Scroll Halaman">
+        <div class="scroll-progress-track">
+          <div class="scroll-progress-fill" id="scroll-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- 4 Action Cards moved to Left Margin -->
+      <div class="rail-buttons">
+        <button type="button" class="rail-card active" data-scroll-target="#sec-prediksi" data-section="sec-prediksi">
+          <span class="rail-gold-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </span>
+          <span class="rail-card-label">Prediksi KNN</span>
+        </button>
+
+        <button type="button" class="rail-card" data-scroll-target="#sec-evaluasi" data-section="sec-evaluasi">
+          <span class="rail-gold-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/>
+              <path d="m19 9-5 5-4-4-3 3"/>
+            </svg>
+          </span>
+          <span class="rail-card-label">Evaluasi Model</span>
+        </button>
+
+        <button type="button" class="rail-card" data-scroll-target="#sec-katalog" data-section="sec-katalog">
+          <span class="rail-gold-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+          </span>
+          <span class="rail-card-label">22 Tanaman</span>
+        </button>
+
+        <button type="button" class="rail-card rail-card-random" id="btn-rail-random">
+          <span class="rail-gold-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              <path d="m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12"/>
+            </svg>
+          </span>
+          <span class="rail-card-label">Sampel Acak</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- =========================================================
+         MAIN COLUMN: HERO FRAME + WORKSPACE + FOOTER
+         ========================================================= -->
+    <div class="main-column">
+      <!-- HERO FRAME -->
+      <section class="hero-frame" aria-label="Beranda Sistem Rekomendasi Tanaman">
+        <!-- Top Row: Left Mint Notch (Logo) + Right Sage Header -->
+        <header class="frame-topbar">
+          <div class="topbar-left-notch">
+            <div class="brand-lockup">
+              <button
+                type="button"
+                id="btn-toggle-rail"
+                class="brand-squircle"
+                title="Tampilkan / Sembunyikan Toolbar Samping"
+                aria-label="Tampilkan atau sembunyikan toolbar samping"
+                aria-expanded="false"
+                aria-controls="left-rail"
+              >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+                  <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                </svg>
+              </button>
+              <a href="#sec-prediksi" class="brand-name" data-scroll-target="#sec-prediksi">AgroKNN</a>
+            </div>
+
+            <!-- Curved SVG Bridge from Mint Notch to Sage Topbar -->
+            <svg class="notch-curve-top" width="90" height="76" viewBox="0 0 120 76" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,0 C48,0 60,76 120,76 L0,76 Z" fill="#f4fbf4"/>
+            </svg>
+          </div>
+
+          <div class="topbar-right-sage">
+            <button type="button" id="btn-hero-random" class="metaball-btn metaball-sm" title="Ambil 1 sampel acak dari dataset">
+              <span class="metaball-pill">Sampel Acak</span>
+              <span class="metaball-bridge" aria-hidden="true"></span>
+              <span class="metaball-orb" aria-hidden="true">&#8599;</span>
+            </button>
+
+            <nav class="sage-nav" aria-label="Navigasi Utama">
+              <a href="#sec-prediksi" class="sage-nav-link active" data-scroll-target="#sec-prediksi">Prediksi</a>
+              <span class="nav-sep" aria-hidden="true"></span>
+              <a href="#sec-evaluasi" class="sage-nav-link" data-scroll-target="#sec-evaluasi">Evaluasi</a>
+              <span class="nav-sep" aria-hidden="true"></span>
+              <a href="#sec-katalog" class="sage-nav-link" data-scroll-target="#sec-katalog">Katalog</a>
+              <span class="nav-sep" aria-hidden="true"></span>
+              <a href="#identitas-footer" class="sage-nav-link" data-scroll-target="#identitas-footer">Profil TA-10</a>
+            </nav>
+          </div>
+        </header>
+
+        <!-- Main Mint-White Stage + Right Portrait Card -->
+        <div class="mint-stage">
+          <div class="mint-stage-grid">
+            <div class="mint-left-col">
+              <h1 class="editorial-headline">
+                Nutrisi tepat, panen optimal setiap musim.
+              </h1>
+              <p class="editorial-subtext">
+                Baik untuk pemetaan hara cepat maupun simulasi lahan penuh, model KNN (K=5) siap menentukan tanaman pangan terbaik Anda.
+              </p>
+
+              <!-- Signature White Pill Search Bar -->
+              <form id="hero-search-form" class="pill-search-bar">
+                <div class="bridged-pills">
+                  <button type="button" class="bpill-green" data-scroll-target="#sec-prediksi">KNN K=5</button>
+                  <span class="bpill-neck" aria-hidden="true"></span>
+                  <button type="button" class="bpill-mint" data-scroll-target="#sec-katalog">22 Kelas</button>
+                </div>
+                <input
+                  type="text"
+                  id="hero-quick-search"
+                  class="pill-search-input"
+                  placeholder="Cari tanaman atau skenario (mis. Padi, Kopi)..."
+                  autocomplete="off"
+                />
+                <button type="submit" class="pill-search-submit" title="Cari & Uji Tanaman" aria-label="Cari & Uji Tanaman">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-3.5-3.5"/>
+                  </svg>
+                </button>
+              </form>
+
+              <!-- Bottom-Left Trust / Accuracy Badge -->
+              <div class="trust-badge-row">
+                <div class="trust-star-circle" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#10b981">
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/>
+                  </svg>
+                </div>
+                <div class="trust-copy">
+                  <strong>Akurasi Model KNN</strong>
+                  <span><strong id="hero-trust-acc">97.95%</strong> &bull; 2.200 Sampel Uji</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Tall Portrait Recommend Card -->
+            <div class="mint-right-col">
+              <a href="#sec-prediksi" class="portrait-recommend-card" data-scroll-target="#sec-prediksi">
+                <img src="{{ url_for('static', filename='images/hero-phone.jpg') }}" alt="Rekomendasi Tanaman Pangan Optimal" class="portrait-img" />
+                <div class="portrait-gradient"></div>
+
+                <div class="portrait-overlay-content">
+                  <span class="portrait-serif-label">Recommended</span>
+                  <div class="frosted-rec-box">
+                    <div class="frosted-rec-top">
+                      <strong id="hero-rec-title">Padi (Serealia)</strong>
+                      <span class="frosted-star">&#9733; <span id="hero-rec-conf">100%</span></span>
+                    </div>
+                    <div class="frosted-rec-sub" id="hero-rec-sub">
+                      N:85 &bull; P:48 &bull; K:40 &bull; pH 6.5 &bull; Hujan 230mm
+                    </div>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dark Forest-Green Bottom Dock (Summary Highlights matching Reference Look) -->
+        <div class="dark-dock">
+          <div class="dark-dock-left">
+            <h2 class="dock-serif-title">
+              <span>Nutrisi &amp;</span>
+              <span class="swash-word">
+                Tanaman
+                <svg class="swash-loop" width="145" height="44" viewBox="0 0 180 48" fill="none" aria-hidden="true">
+                  <path d="M12 26 C40 6, 148 4, 168 24 C174 34, 118 44, 52 38 C18 34, 8 22, 34 14" stroke="rgba(244,251,244,0.68)" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </h2>
+
+            <div class="dock-cta-row">
+              <a href="#sec-prediksi" class="metaball-btn" data-scroll-target="#sec-prediksi">
+                <span class="metaball-pill">Uji Sekarang</span>
+                <span class="metaball-bridge" aria-hidden="true"></span>
+                <span class="metaball-orb" aria-hidden="true">&#8599;</span>
+              </a>
+
+              <div class="dock-mini-icons">
+                <button type="button" id="btn-dock-reset" class="mini-circle-btn" title="Reset Parameter Default">
+                  &#8635;
+                </button>
+                <a href="#identitas-footer" class="mini-circle-btn" data-scroll-target="#identitas-footer" title="Info TA-10">
+                  i
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Highlight Metric Cards inside Dark Dock -->
+          <div class="dark-dock-cards">
+            <div class="dock-stat-card">
+              <span class="dock-gold-val" id="dock-stat-acc">97.95%</span>
+              <span class="dock-card-label">Akurasi Uji</span>
+            </div>
+            <div class="dock-stat-card">
+              <span class="dock-gold-val" id="dock-stat-rows">2.200</span>
+              <span class="dock-card-label">Sampel Data</span>
+            </div>
+            <div class="dock-stat-card">
+              <span class="dock-gold-val">7 Fitur</span>
+              <span class="dock-card-label">Hara &amp; Iklim</span>
+            </div>
+            <div class="dock-stat-card">
+              <span class="dock-gold-val">K = 5</span>
+              <span class="dock-card-label">Standar TP-10</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           WORKSPACE INTERAKTIF (Semua Bagian Terbuka untuk Scroll Progress)
+           ========================================================= -->
+      <main id="workspace" class="workspace-shell">
+        <!-- BAGIAN 1: PREDIKSI & SIMULASI KNN -->
+        <section id="sec-prediksi" class="ws-section">
+          <div class="ws-section-head">
+            <div>
+              <span class="eyebrow">BAGIAN 01 &bull; SIMULATOR</span>
+              <h2 class="serif-section-title">Prediksi &amp; Simulasi KNN</h2>
+            </div>
+          </div>
+
+          <div class="grid-layout">
+            <!-- Form Input 7 Parameter -->
+            <div class="mint-card input-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="serif-card-title">Parameter Lahan Pertanian (7 Fitur)</h3>
+                  <p class="muted">Masukkan profil unsur hara tanah dan kondisi iklim setempat.</p>
+                </div>
+                <button type="button" id="btn-random" class="btn btn-outline btn-sm">
+                  Sampel Acak
+                </button>
+              </div>
+
+              <div class="preset-bar">
+                <span class="preset-label">Skenario Cepat:</span>
+                <div id="preset-buttons" class="preset-list"></div>
+              </div>
+
+              <div id="random-actual-banner" class="info-banner hidden"></div>
+
+              <form id="predict-form" class="param-form">
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-N">Nitrogen (N) <span class="unit">rasio hara</span></label>
+                    <input type="number" id="input-N" name="N" min="0" max="200" step="0.1" value="85" required />
+                  </div>
+                  <input type="range" id="range-N" min="0" max="150" step="1" value="85" />
+                </div>
+
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-P">Fosfor (P) <span class="unit">rasio hara</span></label>
+                    <input type="number" id="input-P" name="P" min="0" max="200" step="0.1" value="48" required />
+                  </div>
+                  <input type="range" id="range-P" min="0" max="150" step="1" value="48" />
+                </div>
+
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-K">Kalium (K) <span class="unit">rasio hara</span></label>
+                    <input type="number" id="input-K" name="K" min="0" max="250" step="0.1" value="40" required />
+                  </div>
+                  <input type="range" id="range-K" min="0" max="210" step="1" value="40" />
+                </div>
+
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-temperature">Suhu Lingkungan <span class="unit">&deg;C</span></label>
+                    <input type="number" id="input-temperature" name="temperature" min="0" max="55" step="0.1" value="23.5" required />
+                  </div>
+                  <input type="range" id="range-temperature" min="5" max="45" step="0.1" value="23.5" />
+                </div>
+
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-humidity">Kelembapan Relatif <span class="unit">%</span></label>
+                    <input type="number" id="input-humidity" name="humidity" min="0" max="100" step="0.1" value="82" required />
+                  </div>
+                  <input type="range" id="range-humidity" min="10" max="100" step="0.5" value="82" />
+                </div>
+
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-ph">Derajat Keasaman (pH) <span class="unit">skala 0–14</span></label>
+                    <input type="number" id="input-ph" name="ph" min="0" max="14" step="0.05" value="6.5" required />
+                  </div>
+                  <input type="range" id="range-ph" min="3" max="10" step="0.05" value="6.5" />
+                </div>
+
+                <div class="param-group">
+                  <div class="param-label-row">
+                    <label for="input-rainfall">Curah Hujan <span class="unit">mm</span></label>
+                    <input type="number" id="input-rainfall" name="rainfall" min="0" max="400" step="0.5" value="230" required />
+                  </div>
+                  <input type="range" id="range-rainfall" min="15" max="310" step="1" value="230" />
+                </div>
+
+                <div class="k-selector-box">
+                  <div class="k-selector-head">
+                    <label for="select-k">Nilai K (Tetangga Terdekat)</label>
+                    <span class="badge-k">Default TP-10: K = 5</span>
+                  </div>
+                  <select id="select-k" name="k">
+                    <option value="1">K = 1 (Sensitif noise / Overfitting)</option>
+                    <option value="3">K = 3 (Ganjil)</option>
+                    <option value="5" selected>K = 5 (Standar TP-10 — Optimal &amp; Seimbang)</option>
+                    <option value="7">K = 7 (Ganjil)</option>
+                    <option value="9">K = 9 (Ganjil)</option>
+                    <option value="15">K = 15 (Ganjil)</option>
+                    <option value="100">K = 100 (Bias tinggi / Underfitting)</option>
+                  </select>
+                </div>
+
+                <div id="form-error" class="error-banner hidden"></div>
+
+                <div class="form-actions">
+                  <button type="submit" id="btn-predict" class="btn btn-amber">
+                    Analisis &amp; Rekomendasikan
+                  </button>
+                  <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Kolom Hasil Prediksi -->
+            <div class="results-column">
+              <div class="mint-card hero-result-card" id="result-hero">
+                <div class="hero-top">
+                  <div>
+                    <span class="eyebrow">REKOMENDASI TANAMAN PALING OPTIMAL</span>
+                    <h3 id="res-title" class="hero-title">—</h3>
+                    <div class="hero-meta">
+                      <span id="res-category" class="pill">—</span>
+                      <span id="res-label-en" class="pill pill-subtle">label: —</span>
+                    </div>
+                  </div>
+                  <div class="confidence-ring">
+                    <div class="conf-value" id="res-confidence">0%</div>
+                    <div class="conf-sub" id="res-votes">0/5 suara KNN</div>
+                  </div>
+                </div>
+                <p id="res-desc" class="hero-desc">Memuat rekomendasi model KNN...</p>
+              </div>
+
+              <div class="mint-card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="serif-card-title">Distribusi Suara Mayoritas (Top-5 Kandidat)</h3>
+                    <p class="muted">Proporsi suara dari K tetangga terdekat menggunakan Euclidean Distance &amp; StandardScaler.</p>
+                  </div>
+                </div>
+                <div id="top-candidates-list" class="candidates-list"></div>
+              </div>
+
+              <div class="mint-card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="serif-card-title">Perbandingan Profil Lahan Anda vs Rata-rata Optimal</h3>
+                    <p class="muted">Menunjukkan kesesuaian 7 parameter input terhadap rentang historis tanaman terpilih.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Parameter</th>
+                        <th>Input Lahan</th>
+                        <th>Rata-rata Tanaman</th>
+                        <th>Rentang Optimal</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="comparison-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="mint-card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="serif-card-title">Inspeksi Tetangga Terdekat (Euclidean Distance)</h3>
+                    <p class="muted">Data latih terdekat dalam ruang fitur 7 dimensi yang telah diskalakan dengan StandardScaler.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table neighbors-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Tanaman</th>
+                        <th>Jarak Euclidean</th>
+                        <th>N</th>
+                        <th>P</th>
+                        <th>K</th>
+                        <th>Suhu</th>
+                        <th>Lembap</th>
+                        <th>pH</th>
+                        <th>Hujan</th>
+                      </tr>
+                    </thead>
+                    <tbody id="neighbors-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BAGIAN 2: EVALUASI MODEL & TUNING K -->
+        <section id="sec-evaluasi" class="ws-section">
+          <div class="ws-section-head">
+            <div>
+              <span class="eyebrow">BAGIAN 02 &bull; VALIDASI MODEL</span>
+              <h2 class="serif-section-title">Evaluasi Model &amp; Tuning Nilai K</h2>
+            </div>
+          </div>
+
+          <div class="stats-grid" id="eval-stats-grid"></div>
+
+          <div class="eval-two-col">
+            <div class="mint-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="serif-card-title">Spesifikasi Model Sesuai TP-10</h3>
+                  <p class="muted">Rancangan pipeline pemodelan untuk 2.200 data &amp; 22 kelas tanaman.</p>
+                </div>
+              </div>
+              <ul class="spec-list" id="spec-list"></ul>
+            </div>
+
+            <div class="mint-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="serif-card-title">Analisis K Ekstrem: Overfitting vs Underfitting</h3>
+                  <p class="muted">Perbandingan empiris K=1, K=5 (TP-10), dan K=100 pada data uji.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nilai K</th>
+                      <th>Akurasi Latih</th>
+                      <th>Akurasi Uji</th>
+                      <th>Gap</th>
+                      <th>Interpretasi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="extreme-k-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="mint-card">
+            <div class="card-header">
+              <div>
+                <h3 class="serif-card-title">Kurva Tuning Nilai K (K = 1 s.d. 31 Ganjil)</h3>
+                <p class="muted">Perbandingan Test Accuracy dan 5-Fold Cross-Validation Accuracy.</p>
+              </div>
+            </div>
+            <div id="k-chart-container" class="chart-box"></div>
+          </div>
+        </section>
+
+        <!-- BAGIAN 3: KATALOG 22 TANAMAN PANGAN -->
+        <section id="sec-katalog" class="ws-section">
+          <div class="ws-section-head">
+            <div>
+              <span class="eyebrow">BAGIAN 03 &bull; BASIS DATA</span>
+              <h2 class="serif-section-title">Katalog 22 Jenis Tanaman Pangan</h2>
+            </div>
+          </div>
+
+          <div class="mint-card catalog-toolbar">
+            <div>
+              <h3 class="serif-card-title">Cari &amp; Uji Profil Komoditas</h3>
+              <p class="muted">Klik <strong>Uji Profil Rata-rata</strong> untuk langsung menguji profil nutrisi tanaman pada kalkulator KNN.</p>
+            </div>
+            <input type="search" id="catalog-search" class="search-input" placeholder="Cari nama tanaman atau kategori..." />
+          </div>
+          <div id="catalog-grid" class="catalog-grid"></div>
+        </section>
+      </main>
+
+      <!-- FOOTER IDENTITAS MAHASISWA -->
+      <footer id="identitas-footer" class="frame-footer">
+        <div class="footer-identity">
+          <strong>Atsaal Najwan &bull; NIM 301240012</strong>
+          <span>Kelas 5A / Teknik Informatika — UNIBBA &bull; Dosen: Mohammad Bayu Anggara, S.Kom., M.Kom.</span>
+        </div>
+        <div class="footer-model-meta">
+          <span>TA-10 Pembelajaran Mesin &bull; KNN (K=5, StandardScaler, Euclidean Distance) &bull; 2.200 Sampel, 22 Kelas</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js', v=asset_v) }}"></script>
+</body>
+</html>
